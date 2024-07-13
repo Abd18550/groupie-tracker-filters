@@ -14,7 +14,7 @@
     <div id="mySidenav" class="sidenav">
         <a href="javascript:void(0)" class="closebtn" onclick="closeNav()">&times;</a>
         <form action="/search" method="get">
-          <input list="search-suggestions" id="search-bar" type="text" name="text" placeholder="Search...">
+          <input list="search-suggestions" id="search-bar" type="text" name="text" placeholder="{{.Searchtext}}">
           <datalist id="search-suggestions">
               {{range .Groups}}
                   <option value="{{.Name}}" >Artist</option> 
@@ -42,44 +42,45 @@
                   <p style="color: white;">Creation date:</p>
                   <div class="price-input1">
                     <div class="field">
-                      <input type="number" name ="creation-date1" class="input-min" min="1922" max="2024" value="1922">
+                      <input type="number" name ="creation-date1" class="input-min" min="1922" max="2024" value="{{.Cdfromvalue}}">
                     </div>
                     <div class="field">
-                      <input type="number" name ="creation-date2" class="input-max" min="1922" max="2024" value="2024">
+                      <input type="number" name ="creation-date2" class="input-max" min="1922" max="2024" value="{{.Cdtovalue}}">
                     </div>
                   </div>
                   
                   <div class="range-input1">
-                    <input type="range" class="range-min" min="1922" max="2024" value="1922" >
-                    <input type="range" class="range-max" min="1922" max="2024" value="2024" >
+                    <input type="range" class="range-min" min="1922" max="2024" value="{{.Cdfromvalue}}" >
+                    <input type="range" class="range-max" min="1922" max="2024" value="{{.Cdtovalue}}" >
                   </div>
                 </div>
                 <div class="album-input">
                   <p style="color: white;">Choose a first album date:</p>
                   <div class="price-input2">
                     <div class="field">
-                      <input type="number" name ="first-album1" class="input-min" min="1922" max="2024" value="1922">
+                      <input type="number" name ="first-album1" class="input-min" min="1922" max="2024" value="{{.Falfromvalue}}">
                     </div>
                     
                     <div class="field">
-                      <input type="number" name ="first-album2" class="input-max" min="1922" max="2024" value="2024">
+                      <input type="number" name ="first-album2" class="input-max" min="1922" max="2024" value="{{.Faltovalue}}">
                     </div>
                   </div>
                   <div class="slider2">
                   <div class="range-input2">
-                    <input type="range" class="range-min" min="1922" max="2024" value="1922" >
-                    <input type="range" class="range-max" min="1922" max="2024" value="2024" >
+                    <input type="range" class="range-min" min="1922" max="2024" value="{{.Falfromvalue}}" >
+                    <input type="range" class="range-max" min="1922" max="2024" value="{{.Faltovalue}}" >
                   </div>
                 </div>
                 <div class="location-input">
                   <p for="location-select" style="color: white;">Choose a location:</p>
                   <select name="location-filter" id="location-select">
-                    <option value="">Please choose an option</option>
+                    <option value="{{.Locationfvalue}}">{{.Locationtext}}</option>
                     {{range .Groups}}
                     {{range .Concerts}}
                       <option class="location-filter" value={{.Location}}>{{.Location}}</option>
                     {{end}}
                     {{end}}
+                    <option value="">All</option>
                   </select>
                 </div>
                 <div class="members-input">
@@ -138,7 +139,7 @@
                                   <ul class="concertinfo">
                                       {{range .Concerts}}
                                           <li>
-                                              <p>{{.Location}}</p>
+                                            <p><a href="https://www.google.com/maps/place/{{.MapLocation}}" target="_blank">{{.Location}}</a></p>
                                               {{range .Dates}}<p class="t"> {{.}}<br>{{end}}</p>
                                           </li>
                                       {{end}}
@@ -161,7 +162,7 @@
                                   <ul class="concertinfo">
                                       {{range .Concerts}}
                                           <li>
-                                              <p>{{.Location}}</p>
+                                            <p><a href="https://www.google.com/maps/place/{{.MapLocation}}" target="_blank">{{.Location}}</a></p>
                                           </li>
                                       {{end}}
                                   </ul>

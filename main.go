@@ -13,9 +13,11 @@ import (
 var groups []group
 
 type concertlineup struct {
-	Location string
-	Dates    []string
+	Location    string
+	Dates       []string
+	MapLocation string
 }
+
 type Errors struct {
 	Status  int
 	Message string
@@ -30,6 +32,19 @@ type group struct {
 	CreationDate string
 	Concerts     []concertlineup
 	Type         string
+}
+
+type data struct {
+	Groups         []group
+	Shgroups       []group
+	Searchtext     string
+	Cdfromvalue    string
+	Cdtovalue      string
+	Falfromvalue   string
+	Faltovalue     string
+	Locationtext   string
+	Locationfvalue string
+	NumMemArr      []int
 }
 
 func main() {
@@ -76,7 +91,7 @@ func parseAPI() {
 		for location, dates := range concerts {
 			var c concertlineup
 			c.Location = strings.ReplaceAll(strings.ReplaceAll(location, "_", " "), "-", ", ")
-
+			c.MapLocation = strings.ReplaceAll(strings.ReplaceAll(location, " ", "+"), ", ", ",+")
 			var dateArray []string
 			for _, date := range dates.([]interface{}) {
 				dateArray = append(dateArray, strings.ReplaceAll(date.(string), "-", "."))
@@ -96,7 +111,6 @@ func parseAPI() {
 		}
 		groups = append(groups, thing)
 	}
-
 }
 
 func fetchFile(url string) []byte {
@@ -117,17 +131,23 @@ func fetchFile(url string) []byte {
 }
 
 func handleHome(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("index.html")
+	tmpl := template.New("index.html").Funcs(template.FuncMap{"contains": contains})
+	tmpl, err := tmpl.ParseFiles("index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	data := struct {
-		Groups   []group
-		Shgroups []group
-	}{
-		Groups:   groups,
-		Shgroups: groups,
+	data := data{
+		Groups:         groups,
+		Shgroups:       groups,
+		Searchtext:     "Search...",
+		Cdfromvalue:    "1922",
+		Cdtovalue:      "2024",
+		Falfromvalue:   "1922",
+		Faltovalue:     "2024",
+		Locationtext:   "All",
+		Locationfvalue: "",
+		NumMemArr:      nil,
 	}
 
 	if err := tmpl.Execute(w, data); err != nil {
@@ -150,7 +170,6 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(strings.ToLower(group.Name), txt) && !groupmap[group.Name] {
 			shgroubs = append(shgroubs, group)
 			groupmap[group.Name] = true
-
 		}
 
 		for _, member := range group.Members {
@@ -180,28 +199,52 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	tmpl, err := template.ParseFiles("index.html")
+	tmpl := template.New("index.html").Funcs(template.FuncMap{"contains": contains})
+	tmpl, err := tmpl.ParseFiles("index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	data := struct {
-		Groups   []group
-		Shgroups []group
-	}{
-		Groups:   groups,
-		Shgroups: shgroubs,
+	data := data{
+		Groups:         groups,
+		Shgroups:       shgroubs,
+		Searchtext:     text,
+		Cdfromvalue:    "1922",
+		Cdtovalue:      "2024",
+		Falfromvalue:   "1922",
+		Faltovalue:     "2024",
+		Locationtext:   "All",
+		Locationfvalue: "",
+		NumMemArr:      nil,
 	}
 	if err := tmpl.Execute(w, data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 }
+
 func Filters(w http.ResponseWriter, r *http.Request) {
-	cdatefrom, _ := strconv.Atoi(r.FormValue("creation-date1"))
-	cdateto, _ := strconv.Atoi(r.FormValue("creation-date2"))
-	albumfrom, _ := strconv.Atoi(r.FormValue("first-album1"))
-	albumto, _ := strconv.Atoi(r.FormValue("first-album2"))
+	var cdatefrom, cdateto, albumfrom, albumto int
+	if r.FormValue("creation-date1") == "" {
+		cdatefrom = 1922
+	} else {
+		cdatefrom, _ = strconv.Atoi(r.FormValue("creation-date1"))
+	}
+	if r.FormValue("creation-date2") == "" {
+		cdateto = 2024
+	} else {
+		cdateto, _ = strconv.Atoi(r.FormValue("creation-date2"))
+	}
+	if r.FormValue("first-album1") == "" {
+		albumfrom = 1922
+	} else {
+		albumfrom, _ = strconv.Atoi(r.FormValue("first-album1"))
+	}
+	if r.FormValue("first-album2") == "" {
+		albumto = 2024
+	} else {
+		albumto, _ = strconv.Atoi(r.FormValue("first-album2"))
+	}
 	locationf := r.FormValue("location-filter")
 	numberOFmembers := r.Form["fmembers"]
 	var numMemArr []int
@@ -210,6 +253,7 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 		numMemArr = append(numMemArr, val)
 	}
 	var filgroups []group
+	var locationftext string
 	for _, group := range groups {
 		var found1 bool
 		var found2 bool
@@ -230,7 +274,9 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
+		locationftext = locationf
 		if locationf == "" {
+			locationftext = "All"
 			found3 = true
 		}
 		if len(numberOFmembers) > 0 {
@@ -248,21 +294,37 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 			filgroups = append(filgroups, group)
 		}
 	}
-	tmpl, err := template.ParseFiles("index.html")
+	tmpl := template.New("index.html").Funcs(template.FuncMap{"contains": contains})
+	tmpl, err := tmpl.ParseFiles("index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	data := struct {
-		Groups   []group
-		Shgroups []group
-	}{
-		Groups:   groups,
-		Shgroups: filgroups,
+
+	data := data{
+		Groups:         groups,
+		Shgroups:       filgroups,
+		Searchtext:     "Search...",
+		Cdfromvalue:    strconv.Itoa(cdatefrom),
+		Cdtovalue:      strconv.Itoa(cdateto),
+		Falfromvalue:   strconv.Itoa(albumfrom),
+		Faltovalue:     strconv.Itoa(albumto),
+		Locationtext:   locationftext,
+		Locationfvalue: locationf,
+		NumMemArr:      nil,
 	}
 	if err := tmpl.Execute(w, data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
 
+// Helper function to check if a value is in a slice
+func contains(slice []int, value int) bool {
+	for _, v := range slice {
+		if v == value {
+			return true
+		}
+	}
+	return false
 }
