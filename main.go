@@ -11,6 +11,7 @@ import (
 )
 
 var groups []group
+var allLoc []string
 
 type concertlineup struct {
 	Location    string
@@ -42,9 +43,10 @@ type data struct {
 	Cdtovalue      string
 	Falfromvalue   string
 	Faltovalue     string
+	AllLoc         []string
 	Locationtext   string
 	Locationfvalue string
-	NumMemArr      []int
+	NumMemArr      string
 }
 
 func main() {
@@ -63,7 +65,7 @@ func main() {
 
 func parseAPI() {
 	var data map[string]interface{}
-
+	var locreapeted []string
 	json.Unmarshal(fetchFile("https://groupietrackers.herokuapp.com/api"), &data)
 
 	var artists []struct {
@@ -87,11 +89,11 @@ func parseAPI() {
 	for i := 0; i < len(artists); i++ {
 		concerts := concertData["index"].([]interface{})[i].(map[string]interface{})["datesLocations"].(map[string]interface{})
 		var concertArray []concertlineup
-
 		for location, dates := range concerts {
 			var c concertlineup
 			c.Location = strings.ReplaceAll(strings.ReplaceAll(location, "_", " "), "-", ", ")
 			c.MapLocation = strings.ReplaceAll(strings.ReplaceAll(location, " ", "+"), ", ", ",+")
+			locreapeted = append(locreapeted, c.Location)
 			var dateArray []string
 			for _, date := range dates.([]interface{}) {
 				dateArray = append(dateArray, strings.ReplaceAll(date.(string), "-", "."))
@@ -111,6 +113,7 @@ func parseAPI() {
 		}
 		groups = append(groups, thing)
 	}
+	allLoc = norepAndsort(locreapeted)
 }
 
 func fetchFile(url string) []byte {
@@ -131,7 +134,10 @@ func fetchFile(url string) []byte {
 }
 
 func handleHome(w http.ResponseWriter, r *http.Request) {
-	tmpl := template.New("index.html").Funcs(template.FuncMap{"contains": contains})
+	tmpl := template.New("index.html").Funcs(template.FuncMap{
+		"contains": contains,
+		"split":    strings.Split,
+	})
 	tmpl, err := tmpl.ParseFiles("index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -145,9 +151,10 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 		Cdtovalue:      "2024",
 		Falfromvalue:   "1922",
 		Faltovalue:     "2024",
+		AllLoc:         allLoc,
 		Locationtext:   "All",
 		Locationfvalue: "",
-		NumMemArr:      nil,
+		NumMemArr:      "",
 	}
 
 	if err := tmpl.Execute(w, data); err != nil {
@@ -199,7 +206,10 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	tmpl := template.New("index.html").Funcs(template.FuncMap{"contains": contains})
+	tmpl := template.New("index.html").Funcs(template.FuncMap{
+		"contains": contains,
+		"split":    strings.Split,
+	})
 	tmpl, err := tmpl.ParseFiles("index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -213,9 +223,10 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 		Cdtovalue:      "2024",
 		Falfromvalue:   "1922",
 		Faltovalue:     "2024",
+		AllLoc:         allLoc,
 		Locationtext:   "All",
 		Locationfvalue: "",
-		NumMemArr:      nil,
+		NumMemArr:      "",
 	}
 	if err := tmpl.Execute(w, data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -247,10 +258,10 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 	}
 	locationf := r.FormValue("location-filter")
 	numberOFmembers := r.Form["fmembers"]
-	var numMemArr []int
+
+	var checkedmembers string
 	for _, z := range numberOFmembers {
-		val, _ := strconv.Atoi(z)
-		numMemArr = append(numMemArr, val)
+		checkedmembers = checkedmembers + z
 	}
 	var filgroups []group
 	var locationftext string
@@ -280,21 +291,24 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 			found3 = true
 		}
 		if len(numberOFmembers) > 0 {
-			for _, mem := range numMemArr {
-				if len(group.Members) == mem {
+			for _, member := range numberOFmembers {
+				if strconv.Itoa(len(group.Members)) == member {
 					found4 = true
 					break
 				}
 			}
-		}
-		if len(numberOFmembers) == 0 {
+		} else {
 			found4 = true
 		}
 		if found1 && found2 && found3 && found4 {
 			filgroups = append(filgroups, group)
 		}
 	}
-	tmpl := template.New("index.html").Funcs(template.FuncMap{"contains": contains})
+
+	tmpl := template.New("index.html").Funcs(template.FuncMap{
+		"contains": contains,
+		"split":    strings.Split,
+	})
 	tmpl, err := tmpl.ParseFiles("index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -309,9 +323,10 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 		Cdtovalue:      strconv.Itoa(cdateto),
 		Falfromvalue:   strconv.Itoa(albumfrom),
 		Faltovalue:     strconv.Itoa(albumto),
+		AllLoc:         allLoc,
 		Locationtext:   locationftext,
 		Locationfvalue: locationf,
-		NumMemArr:      nil,
+		NumMemArr:      checkedmembers,
 	}
 	if err := tmpl.Execute(w, data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -319,12 +334,39 @@ func Filters(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Helper function to check if a value is in a slice
-func contains(slice []int, value int) bool {
-	for _, v := range slice {
-		if v == value {
+func contains(slice []string, item string) bool {
+	for _, element := range slice {
+		if element == item {
 			return true
 		}
 	}
 	return false
+}
+func norepAndsort(s []string) []string {
+	var arr []string
+	Map := make(map[string]bool)
+	for _, str := range s {
+		if !Map[str] {
+			arr = append(arr, str)
+			Map[str] = true
+		}
+	}
+
+	return SortWordArr(arr)
+
+}
+func SortWordArr(a []string) []string {
+	lena := len(a)
+	for i := 0; i < lena-1; i++ {
+		min := i
+		for j := i + 1; j < lena; j++ {
+			if a[j] < a[min] {
+				min = j
+			}
+		}
+		if min != i {
+			a[i], a[min] = a[min], a[i]
+		}
+	}
+	return a
 }

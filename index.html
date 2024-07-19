@@ -74,33 +74,31 @@
                 <div class="location-input">
                   <p for="location-select" style="color: white;">Choose a location:</p>
                   <select name="location-filter" id="location-select">
-                    <option value="{{.Locationfvalue}}">{{.Locationtext}}</option>
-                    {{range .Groups}}
-                    {{range .Concerts}}
-                      <option class="location-filter" value={{.Location}}>{{.Location}}</option>
-                    {{end}}
-                    {{end}}
-                    <option value="">All</option>
-                  </select>
+                    {{ if eq .Locationfvalue "" }}
+                        <option value="" selected="selected">All</option>
+                        {{ range .AllLoc }}
+                            <option class="location-filter" value="{{.}}">{{.}}</option>
+                        {{ end }}
+                    {{ else }}
+                        <option value="">All</option>
+                        {{ range .AllLoc }}
+                            <option class="location-filter" value="{{.}}" {{ if eq $.Locationfvalue . }} selected="selected" {{ end }}>{{.}}</option>
+                        {{ end }}
+                    {{ end }}
+                </select>
+                
                 </div>
+                
                 <div class="members-input">
                   <p style="color: white;">numer of members:</p>
-                  <input type="checkbox" id="a" name="fmembers" value="1">
-                  <label for="1"></label>
-                  <input type="checkbox" id="b" name="fmembers" value="2">
-                  <label for="2"></label>
-                  <input type="checkbox" id="c" name="fmembers" value="3">
-                  <label for="3"></label>
-                  <input type="checkbox" id="d" name="fmembers" value="4">
-                  <label for="4"></label>
-                  <input type="checkbox" id="e" name="fmembers" value="5">
-                  <label for="5"></label>
-                  <input type="checkbox" id="f" name="fmembers" value="6">
-                  <label for="6"></label>
-                  <input type="checkbox" id="g" name="fmembers" value="7">
-                  <label for="7"></label>
-                  <input type="checkbox" id="h" name="fmembers" value="8">
-                  <label for="8"></label>
+                  <input type="checkbox" id="a" name="fmembers" value="1" {{if contains (split .NumMemArr "") "1"}}checked{{end}}>
+                  <input type="checkbox" id="b" name="fmembers" value="2" {{if contains (split .NumMemArr "") "2"}}checked{{end}}>
+                  <input type="checkbox" id="c" name="fmembers" value="3" {{if contains (split .NumMemArr "") "3"}}checked{{end}}>
+                  <input type="checkbox" id="d" name="fmembers" value="4" {{if contains (split .NumMemArr "") "4"}}checked{{end}}>
+                  <input type="checkbox" id="e" name="fmembers" value="5" {{if contains (split .NumMemArr "") "5"}}checked{{end}}>
+                  <input type="checkbox" id="f" name="fmembers" value="6" {{if contains (split .NumMemArr "") "6"}}checked{{end}}>
+                  <input type="checkbox" id="g" name="fmembers" value="7" {{if contains (split .NumMemArr "") "7"}}checked{{end}}>
+                  <input type="checkbox" id="h" name="fmembers" value="8" {{if contains (split .NumMemArr "") "8"}}checked{{end}}>
                 </div>
               </div>
               <br>
